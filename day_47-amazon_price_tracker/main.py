@@ -6,11 +6,11 @@ import smtplib
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 from email.message import EmailMessage
-SITE = "https://appbrewery.github.io/instant_pot/"
 
 
 load_dotenv()
-target_price = 100
+SITE = os.getenv("AMAZON_ENDPOINT")
+target_price = 18000
 headers = {
     "Accept-Language": "en-US,en;q=0.9",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -22,7 +22,8 @@ site_text  = response.text
 az_soup = BeautifulSoup(site_text, "html.parser")
 itm = az_soup.select(".aok-offscreen")
 itm_text = itm[0].getText()
-itm_price = float(itm_text.split("$")[1])
+itm_price = itm_text.replace("TL", "").strip()
+itm_price = float(itm_price.replace(".", "").replace(",", "."))
 
 
 def create_email(page, price):
