@@ -39,18 +39,54 @@ pwd.send_keys(Keys.ENTER)
 # Wait until logged in
 wait.until(EC.visibility_of_element_located((By.ID, "schedule-link")))
 
-times = driver.find_elements(By.CSS_SELECTOR, "[id^='day-title']")
-tue_slots_title = [time for time in times if "Tue" in time.text]
-tue_slot_div = tue_slots_title[0].find_element(By.XPATH, "..")
+
+def booking_status(button, name, date):
+    clss_booked = 0
+    wait_joined = 0
+    alr_booked = 0
+    date_raw = date.text.split("(")[-1]
+
+    if ")" in date_raw:
+        date = date_raw[:-1]
+    if button.text == "Booked":
+        alr_booked += 1
+        print(f"✅ Already booked: {name} on {date}")
+    elif button.text == "Waitlisted":
+        print(f"✅ Already on waitlist: {name} on {date}")
+    elif button.text == "Join Waitlist":
+        wait_joined += 1
+        button.click()
+        print(f"✅ Joined waitlist for: {name} on {date}")
+    else:
+        button.click()
+        clss_booked += 1
+        print(f"✅ Booked: {name} on {date}")
+    total_booked = clss_booked + alr_booked
+
+    summary = f"   --- BOOKING SUMMARY ---\n \
+    Classes booked: {clss_booked}\n \
+    Waitlists joined: {wait_joined}\n \
+    Already booked/waitlisted: {alr_booked}\n \
+    Total Tuesday 6pm classes processed: {total_booked}\n \
+    "
+    return summary
 
 
-tuet_slots = tue_slot_div.find_elements(
+day_titles = driver.find_elements(By.CSS_SELECTOR, "[id^='day-title']")
+tue_title = [title for title in day_titles if "Tue" in title.text]
+tue_div = tue_title[0].find_element(By.XPATH, "..")
+
+tue_times = tue_div.find_elements(
               By.CSS_SELECTOR, "[id^='class-time']")
-for t in tuet_slots:
+for t in tue_times:
     if "6:00 PM" in t.text:
-        sixpm_slot = t.find_element(
-              By.XPATH, "./ancestor::div[contains(@class, 'ClassCard_cardHeader')][1]")
-        sixpm_action = sixpm_slot.find_element(By.XPATH, "./div[2]").click()
-        print("✅ Booked: Spin Class on Tue, Aug 12")
+        slot_info = t.find_element(
+              By.XPATH,
+              "./ancestor::div[contains(@class, 'ClassCard_cardHeader')][1]")
+        slot_name = slot_info.find_element(By.CSS_SELECTOR, "[id^='class-name']").text
+        slot_action = slot_info.find_element(By.XPATH, "./div[2]")
+        print(booking_status(slot_action, slot_name, tue_title[0]))
+
+
 input("Press Enter to quit...")
 driver.quit()
