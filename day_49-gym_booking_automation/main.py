@@ -29,7 +29,7 @@ wait = WebDriverWait(driver, 10)
 wait.until(EC.element_to_be_clickable((By.ID, "login-button"))).click()
 
 # Wait for the form loading before filling
-email = wait.until(EC.visibility_of_element_located((By.ID, "email")))
+email = wait.until(EC.presence_of_element_located((By.NAME, "email")))
 email.send_keys(ACCOUNT_EMAIL)
 
 pwd = driver.find_element(By.NAME, value="password")
@@ -37,7 +37,7 @@ pwd.send_keys(ACCOUNT_PASSWORD)
 pwd.send_keys(Keys.ENTER)
 
 # Wait until logged in
-wait.until(EC.visibility_of_element_located)
+wait.until(EC.visibility_of_element_located((By.ID, "schedule-link")))
 
 input("Press Enter to quit...")
 driver.quit()
