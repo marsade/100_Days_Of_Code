@@ -39,5 +39,18 @@ pwd.send_keys(Keys.ENTER)
 # Wait until logged in
 wait.until(EC.visibility_of_element_located((By.ID, "schedule-link")))
 
+times = driver.find_elements(By.CSS_SELECTOR, "[id^='day-title']")
+tue_slots_title = [time for time in times if "Tue" in time.text]
+tue_slot_div = tue_slots_title[0].find_element(By.XPATH, "..")
+
+
+tuet_slots = tue_slot_div.find_elements(
+              By.CSS_SELECTOR, "[id^='class-time']")
+for t in tuet_slots:
+    if "6:00 PM" in t.text:
+        sixpm_slot = t.find_element(
+              By.XPATH, "./ancestor::div[contains(@class, 'ClassCard_cardHeader')][1]")
+        sixpm_action = sixpm_slot.find_element(By.XPATH, "./div[2]").click()
+        print("✅ Booked: Spin Class on Tue, Aug 12")
 input("Press Enter to quit...")
 driver.quit()
