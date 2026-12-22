@@ -1,4 +1,4 @@
-# Amazon Price Tracker
+# Day 47 - Amazon Price Tracker
 
 A small Python script that checks the price of an Amazon product and emails me when it drops to my target price or below.
 
