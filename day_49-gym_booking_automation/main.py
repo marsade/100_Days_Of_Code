@@ -47,20 +47,22 @@ def booking_status(button, name, date):
     date_raw = date.text.split("(")[-1]
 
     if ")" in date_raw:
-        date = date_raw[:-1]
+        new_date = date_raw[:-1]
+    else:
+        new_date = date_raw
     if button.text == "Booked":
         alr_booked += 1
-        print(f"✅ Already booked: {name} on {date}")
+        print(f"✅ Already booked: {name} on {new_date}")
     elif button.text == "Waitlisted":
-        print(f"✅ Already on waitlist: {name} on {date}")
+        print(f"✅ Already on waitlist: {name} on {new_date}")
     elif button.text == "Join Waitlist":
         wait_joined += 1
         button.click()
-        print(f"✅ Joined waitlist for: {name} on {date}")
+        print(f"✅ Joined waitlist for: {name} on {new_date}")
     else:
         button.click()
         clss_booked += 1
-        print(f"✅ Booked: {name} on {date}")
+        print(f"✅ Booked: {name} on {new_date}")
     total_booked = clss_booked + alr_booked
 
     summary = f"   --- BOOKING SUMMARY ---\n \
@@ -90,7 +92,7 @@ slot_info = booking.find_element(
         "./ancestor::div[contains(@class, 'ClassCard_cardHeader')][1]")
 slot_name = slot_info.find_element(By.CSS_SELECTOR, "[id^='class-name']").text
 slot_action = slot_info.find_element(By.XPATH, "./div[2]")
-print(booking_status(slot_action, slot_name, title.text))
+print(booking_status(slot_action, slot_name, title))
 
 
 input("Press Enter to quit...")
