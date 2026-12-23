@@ -72,20 +72,25 @@ def booking_status(button, name, date):
     return summary
 
 
-day_titles = driver.find_elements(By.CSS_SELECTOR, "[id^='day-title']")
-tue_title = [title for title in day_titles if "Tue" in title.text]
-tue_div = tue_title[0].find_element(By.XPATH, "..")
+def book_day(day, time):
+    day_titles = driver.find_elements(By.CSS_SELECTOR, "[id^='day-title']")
+    tue_title = [title for title in day_titles if day in title.text]
+    tue_div = tue_title[0].find_element(By.XPATH, "..")
 
-tue_times = tue_div.find_elements(
+    tue_times = tue_div.find_elements(
               By.CSS_SELECTOR, "[id^='class-time']")
-for t in tue_times:
-    if "6:00 PM" in t.text:
-        slot_info = t.find_element(
-              By.XPATH,
-              "./ancestor::div[contains(@class, 'ClassCard_cardHeader')][1]")
-        slot_name = slot_info.find_element(By.CSS_SELECTOR, "[id^='class-name']").text
-        slot_action = slot_info.find_element(By.XPATH, "./div[2]")
-        print(booking_status(slot_action, slot_name, tue_title[0]))
+    for t in tue_times:
+        if time in t.text:
+            return t, tue_title[0]
+
+
+booking, title = book_day("Tue", "6:00 PM")
+slot_info = booking.find_element(
+        By.XPATH,
+        "./ancestor::div[contains(@class, 'ClassCard_cardHeader')][1]")
+slot_name = slot_info.find_element(By.CSS_SELECTOR, "[id^='class-name']").text
+slot_action = slot_info.find_element(By.XPATH, "./div[2]")
+print(booking_status(slot_action, slot_name, title.text))
 
 
 input("Press Enter to quit...")
