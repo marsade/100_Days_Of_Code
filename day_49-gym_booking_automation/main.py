@@ -45,33 +45,13 @@ pwd.send_keys(Keys.ENTER)
 wait.until(EC.visibility_of_element_located((By.ID, "schedule-link")))
 
 
-def booking_status(date):
-    # date_raw = date.split("(")[-1]
-
-    # if ")" in date_raw:
-    #     new_date = date_raw[:-1]
-    # else:
-    #     new_date = date_raw
-    # if button.text == "Booked":
-    #     alr_booked += 1
-    #     print(f"✅ Already booked: {name} on {new_date}\n")
-    # elif button.text == "Waitlisted":
-    #     print(f"✅ Already on waitlist: {name} on {new_date}\n")
-    # elif button.text == "Join Waitlist":
-    #     wait_joined += 1
-    #     button.click()
-    #     print(f"✅ Joined waitlist for: {name} on {new_date}\n")
-    # else:
-    #     button.click()
-    #     clss_booked += 1
-    #     print(f"✅ Booked: {name} on {new_date}\n")
-    # total_booked = clss_booked + alr_booked
-    total = counts["already_booked"] + counts["booked"]
+def booking_status():
+    total = counts["already_booked"] + counts["booked"] + counts["waitlisted"]
     summary = f"   --- BOOKING SUMMARY ---\n \
     Classes booked: {counts['booked']}\n \
     Waitlists joined: {counts["waitlisted"]}\n \
     Already booked/waitlisted: {counts['already_booked']}\n \
-    Total {date} classes processed: {total}\n \
+    Total classes processed: {total}\n \
     "
     return summary
 
@@ -79,9 +59,10 @@ def booking_status(date):
 def book_day(day, time):
     # Find the matching title of the day requested
     day_titles = driver.find_elements(By.CSS_SELECTOR, "[id^='day-title']")
-    if not day_titles:
-        return None
     day_title = [title for title in day_titles if day in title.text]
+    if not day_title:
+        print("No dates available")
+        return None
     day_div = day_title[0].find_element(By.XPATH, "..")
 
     # Find all available times and check if matching
@@ -101,33 +82,55 @@ def book_day(day, time):
         slot_info = time.find_element(
                 By.XPATH,
                 "./ancestor::div[contains(@class, 'ClassCard_cardHeader')][1]")
-        slot_name = slot_info.find_element(By.CSS_SELECTOR, "[id^='class-name']").text
+        slot_name = slot_info.find_element(By.CSS_SELECTOR,
+                                           "[id^='class-name']").text
         slot_action = slot_info.find_element(By.XPATH, "./div[2]")
         if slot_action.text == "Booked":
             counts["already_booked"] += 1
-            print(f"✅ Already booked: {slot_name} on {new_date}\n")
+            print(f"✅ Already booked: {slot_name} on {new_date}")
         elif slot_action.text == "Waitlisted":
-            print(f"✅ Already on waitlist: {slot_name} on {new_date[0]}\n")
+            counts["already_booked"] += 1
+            print(f"✅ Already on waitlist: {slot_name} on {new_date}")
         elif slot_action.text == "Join Waitlist":
             counts["waitlisted"] += 1
             slot_action.click()
-            print(f"✅ Joined waitlist for: {slot_name} on {new_date}\n")
+            print(f"✅ Joined waitlist for: {slot_name} on {new_date}")
         else:
             slot_action.click()
-            counts["booked"]+= 1
-            print(f"✅ Booked: {slot_name} on {new_date}\n")
+            counts["booked"] += 1
+            print(f"✅ Booked: {slot_name} on {new_date}")
 
-    print(booking_status(new_date))
     return slot_info
 
-## To-do : move the date format calc to book_day
-def verify_bookings():
-    pass
 
+def verify_bookings():
+    driver.find_element(By.ID, value="my-bookings-link").click()
+    my_bookings_details = driver.find_elements(
+                                 By.CSS_SELECTOR,
+                                 "[class^='MyBookings_bookingDetails']")
+    bookings_names = []
+    for name in my_bookings_details:
+        bookings_names.append(name.find_element(By.TAG_NAME, value="h3").text)
+    lines = "\n".join(f"    {n}" for n in bookings_names)
+    total = counts["already_booked"] + counts["booked"] + counts["waitlisted"]
+    output = f"""
+    --- VERIFYING ON MY BOOKINGS PAGE ---
+{lines}
+
+    --- VERIFICATION RESULT ---
+    Expected: {total} {"booking" if total == 1 else "bookings"}
+    Found: {len(bookings_names)} {"booking" if len(bookings_names) == 1 else "bookings"}
+    {"✅ SUCCESS: All bookings verified!"
+     if total == len(bookings_names)
+     else f"❌ MISMATCH: {total - len(bookings_names)} bookings"}
+    """
+    return output
 
 
 tue_booking = book_day("Tue", "6:00 PM")
-thur_booking = book_day("Sat", "6:00 PM")
+thur_booking = book_day("Thu", "6:00 PM")
+print(booking_status())
+print(verify_bookings())
 
 input("Press Enter to quit...")
 driver.quit()
