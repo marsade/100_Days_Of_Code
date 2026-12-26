@@ -43,6 +43,7 @@ def retry(func, retries=7, description=None):
 
 
 def login():
+    '''Login to the site'''
     wait = WebDriverWait(driver, 10)
 
     # Wait for the button before clicking
@@ -63,6 +64,7 @@ def login():
 
 
 def booking_status():
+    '''Print out booking information for classes booked'''
     total = counts["already_booked"] + counts["booked"] + counts["waitlisted"]
     summary = f"   --- BOOKING SUMMARY ---\n \
     Classes booked: {counts['booked']}\n \
@@ -74,6 +76,7 @@ def booking_status():
 
 
 def verify_bookings():
+    '''Print all available bookings and verify if correct'''
     driver.find_element(By.ID, value="my-bookings-link").click()
     my_bookings_details = driver.find_elements(
                                  By.CSS_SELECTOR,
@@ -98,6 +101,7 @@ def verify_bookings():
 
 
 def book_day(day, time):
+    '''Book chosen day and time'''
     # Find the matching title of the day requested
     day_titles = driver.find_elements(By.CSS_SELECTOR, "[id^='day-title']")
     day_title = [title for title in day_titles if day in title.text]
@@ -144,9 +148,9 @@ def book_day(day, time):
 
 retry(func=login, description="Login")
 retry(lambda: book_day("Tue", "6:00 PM"), description="booking")
-# retry(lambda: book_day("Thu", "6:00 PM"), description="login")
-# print(booking_status())
-# print(verify_bookings())
+retry(lambda: book_day("Thu", "6:00 PM"), description="login")
+print(booking_status())
+print(verify_bookings())
 
 input("Press Enter to quit...")
 driver.quit()
