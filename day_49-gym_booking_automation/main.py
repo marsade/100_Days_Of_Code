@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 '''Automate your Exercise Routine'''
 import os
+import time
 from selenium import webdriver
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
@@ -28,21 +30,36 @@ options.add_argument(profile_path)
 driver = webdriver.Firefox(options=options)
 driver.get(GYM_URL)
 
-wait = WebDriverWait(driver, 10)
 
-# Wait for the button before clicking
-wait.until(EC.element_to_be_clickable((By.ID, "login-button"))).click()
+def retry(func, retries=7, description=None):
+    for tries in range(1, retries + 1):
+        print(f"Trying {description}: Attempt {tries}")
+        try:
+            return func()
+        except TimeoutException:
+            if tries == retries:
+                raise TimeoutException("Page too slow")
+            time.sleep(1)
 
-# Wait for the form loading before filling
-email = wait.until(EC.presence_of_element_located((By.NAME, "email")))
-email.send_keys(ACCOUNT_EMAIL)
 
-pwd = driver.find_element(By.NAME, value="password")
-pwd.send_keys(ACCOUNT_PASSWORD)
-pwd.send_keys(Keys.ENTER)
+def login():
+    wait = WebDriverWait(driver, 10)
 
-# Wait until logged in
-wait.until(EC.visibility_of_element_located((By.ID, "schedule-link")))
+    # Wait for the button before clicking
+    wait.until(EC.element_to_be_clickable((By.ID, "login-button"))).click()
+
+    # Wait for the form loading before filling
+    email = wait.until(EC.presence_of_element_located((By.NAME, "email")))
+    email.clear()
+    email.send_keys(ACCOUNT_EMAIL)
+
+    pwd = driver.find_element(By.NAME, value="password")
+    pwd.clear()
+    pwd.send_keys(ACCOUNT_PASSWORD)
+    pwd.send_keys(Keys.ENTER)
+
+    # Wait until logged in
+    wait.until(EC.visibility_of_element_located((By.ID, "schedule-link")))
 
 
 def booking_status():
@@ -54,6 +71,30 @@ def booking_status():
     Total classes processed: {total}\n \
     "
     return summary
+
+
+def verify_bookings():
+    driver.find_element(By.ID, value="my-bookings-link").click()
+    my_bookings_details = driver.find_elements(
+                                 By.CSS_SELECTOR,
+                                 "[class^='MyBookings_bookingDetails']")
+    bookings_names = []
+    for name in my_bookings_details:
+        bookings_names.append(name.find_element(By.TAG_NAME, value="h3").text)
+    lines = "\n".join(f"    {n}" for n in bookings_names)
+    total = counts["already_booked"] + counts["booked"] + counts["waitlisted"]
+    output = f"""
+    --- VERIFYING ON MY BOOKINGS PAGE ---
+{lines}
+
+    --- VERIFICATION RESULT ---
+    Expected: {total} {"booking" if total == 1 else "bookings"}
+    Found: {len(bookings_names)} {"booking" if len(bookings_names) == 1 else "bookings"}
+    {"✅ SUCCESS: All bookings verified!"
+     if total == len(bookings_names)
+     else f"❌ MISMATCH: {total - len(bookings_names)} bookings"}
+    """
+    return output
 
 
 def book_day(day, time):
@@ -100,37 +141,12 @@ def book_day(day, time):
             counts["booked"] += 1
             print(f"✅ Booked: {slot_name} on {new_date}")
 
-    return slot_info
 
-
-def verify_bookings():
-    driver.find_element(By.ID, value="my-bookings-link").click()
-    my_bookings_details = driver.find_elements(
-                                 By.CSS_SELECTOR,
-                                 "[class^='MyBookings_bookingDetails']")
-    bookings_names = []
-    for name in my_bookings_details:
-        bookings_names.append(name.find_element(By.TAG_NAME, value="h3").text)
-    lines = "\n".join(f"    {n}" for n in bookings_names)
-    total = counts["already_booked"] + counts["booked"] + counts["waitlisted"]
-    output = f"""
-    --- VERIFYING ON MY BOOKINGS PAGE ---
-{lines}
-
-    --- VERIFICATION RESULT ---
-    Expected: {total} {"booking" if total == 1 else "bookings"}
-    Found: {len(bookings_names)} {"booking" if len(bookings_names) == 1 else "bookings"}
-    {"✅ SUCCESS: All bookings verified!"
-     if total == len(bookings_names)
-     else f"❌ MISMATCH: {total - len(bookings_names)} bookings"}
-    """
-    return output
-
-
-tue_booking = book_day("Tue", "6:00 PM")
-thur_booking = book_day("Thu", "6:00 PM")
-print(booking_status())
-print(verify_bookings())
+retry(func=login, description="Login")
+retry(lambda: book_day("Tue", "6:00 PM"), description="booking")
+# retry(lambda: book_day("Thu", "6:00 PM"), description="login")
+# print(booking_status())
+# print(verify_bookings())
 
 input("Press Enter to quit...")
 driver.quit()
