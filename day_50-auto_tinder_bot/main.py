@@ -59,14 +59,14 @@ if login_buttons:
                    By.CLASS_NAME, "btn-primary"))).click()
 
 like_count = 0
-while like_count < 20:
+while like_count <= 20:
     try:
         like = wait.until(EC.element_to_be_clickable((
                           By.CLASS_NAME, "btn-like")))
         like.click()
     except ElementClickInterceptedException:
         driver.find_element(By.CLASS_NAME, "match-popup-link").click()
-    link_count += 1
+    like_count += 1
 
 input("Press Enter to quit...")
 driver.quit()
