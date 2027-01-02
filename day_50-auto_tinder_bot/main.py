@@ -58,6 +58,7 @@ if login_buttons:
         wait.until(EC.element_to_be_clickable((
                    By.CLASS_NAME, "btn-primary"))).click()
 
+# Click the like button and handle exceptions
 like_count = 0
 while like_count <= 20:
     try:
