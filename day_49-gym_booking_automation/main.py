@@ -9,7 +9,6 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-# Create Firefox Profile and folder
 ACCOUNT_EMAIL = "your@testemail.com"
 ACCOUNT_PASSWORD = "password123!"
 GYM_URL = "https://appbrewery.github.io/gym/"
@@ -19,6 +18,8 @@ counts = {
     "already_booked": 0,
     "waitlisted": 0,
 }
+
+# Create Firefox Profile and folder
 profile_path = os.path.join(os.getcwd(), "firefox_profile")
 os.makedirs(profile_path, exist_ok=True)
 
